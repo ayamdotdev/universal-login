@@ -1,0 +1,22 @@
+[versions]
+micronaut = "4.6.2"
+shadow = "8.3.9"
+
+[libraries]
+micronaut-http-validation = { group = "io.micronaut", name = "micronaut-http-validation" }
+micronaut-serde-processor = { group = "io.micronaut.serde", name = "micronaut-serde-processor" }
+micronaut-serde-jackson = { group = "io.micronaut.serde", name = "micronaut-serde-jackson" }
+micronaut-http-client = { group = "io.micronaut", name = "micronaut-http-client" }
+micronaut-security-jwt = { group = "io.micronaut.security", name = "micronaut-security-jwt" }
+micronaut-data-jdbc = { group = "io.micronaut.data", name = "micronaut-data-jdbc" }
+micronaut-data-processor = { group = "io.micronaut.data", name = "micronaut-data-processor" }
+micronaut-flyway = { group = "io.micronaut.flyway", name = "micronaut-flyway" }
+micronaut-jdbc-hikari = { group = "io.micronaut.sql", name = "micronaut-jdbc-hikari" }
+h2 = { group = "com.h2database", name = "h2" }
+logback-classic = { group = "ch.qos.logback", name = "logback-classic" }
+junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+
+[plugins]
+micronaut-application = { id = "io.micronaut.application", version.ref = "micronaut" }
+micronaut-aot = { id = "io.micronaut.aot", version.ref = "micronaut" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
