@@ -1,21 +1,13 @@
-import { onMount } from "solid-js";
-import { useNavigate } from "@solidjs/router";
+import { A } from "@solidjs/router";
 
 export default function Home() {
-  const navigate = useNavigate();
-
-  onMount(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      navigate("/dashboard");
-    } else {
-      navigate("/login");
-    }
-  });
-
   return (
-    <main>
-      <h1>Redirecting...</h1>
+    <main style={{ padding: "2rem" }}>
+      <h1>Universal Login</h1>
+      <ul>
+        <li><A href="/public">Public Page</A></li>
+        <li><A href="/protected">Protected Page</A></li>
+      </ul>
     </main>
   );
 }

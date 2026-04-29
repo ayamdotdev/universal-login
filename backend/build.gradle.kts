@@ -20,7 +20,6 @@ dependencies {
     implementation(libs.micronaut.data.jdbc)
     implementation(libs.micronaut.flyway)
     implementation(libs.micronaut.jdbc.hikari)
-    implementation(libs.reactor.core)
     compileOnly(libs.micronaut.http.client)
     runtimeOnly(libs.logback.classic)
     runtimeOnly(libs.h2)
@@ -64,3 +63,23 @@ micronaut {
 tasks.named<io.micronaut.gradle.docker.NativeImageDockerfile>("dockerfileNative") {
     jdkVersion = "25"
 }
+
+val buildFrontend = tasks.register<Exec>("buildFrontend") {
+    workingDir = file("../frontend")
+    commandLine("bun", "run", "build")
+}
+
+val copyFrontend = tasks.register<Copy>("copyFrontend") {
+    dependsOn(buildFrontend)
+    from("../frontend/.output/public")
+    into(layout.buildDirectory.dir("resources/main/public"))
+}
+
+tasks.named("processResources") {
+    dependsOn(copyFrontend)
+}
+
+tasks.named("inspectRuntimeClasspath") {
+    dependsOn(copyFrontend)
+}
+

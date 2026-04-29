@@ -1,36 +1,86 @@
-# 🤖 AI Agents Documentation
+# AI Agents Documentation
 
 This document provides context and guidelines for AI agents working on the **Universal Login** project.
 
-## 🏗️ Architecture Decisions
+## Project Overview
 
-### 1. Backend Security
-We use `HttpRequestAuthenticationProvider` for a synchronous, request-aware authentication flow. This simplifies integration with Micronaut Data JDBC which is blocking by default.
-- **Provider:** `AuthenticationProviderUserPassword`
-- **Controller Protection:** Secured with `@Secured(SecurityRule.IS_AUTHENTICATED)`
+A universal login system with a SolidStart SPA frontend served by a Micronaut backend. The frontend builds to static assets embedded in the backend JAR. Authentication uses JWT bearer tokens. The project is preparing to support multiple auth mechanisms (local, LDAP, SAML, OIDC).
 
-### 2. Database & Persistence
-- **H2 File-based:** Configured with `AUTO_SERVER=TRUE` in `application.properties` to allow concurrent connections (useful for debugging with external SQL tools).
-- **Location:** `.temp/universallogin.mv.db`
-- **Migrations:** Flyway is mandatory for all schema changes. Check `src/main/resources/db/migration`.
+## Architecture
 
-### 3. Frontend Routing
-SolidStart file-based routing is used.
-- `index.tsx`: Handles root redirection.
-- `login.tsx`: Public login form.
-- `dashboard.tsx`: Example of a protected route using `onMount` checks and `Bearer` token headers.
+### Frontend (SolidStart + Vinxi)
+- **Build tool:** `bun` (never npm)
+- **Config:** `frontend/app.config.ts` — CSR-only (`ssr: false`), static preset, `baseURL: "/ui"`
+- **Router:** SolidStart file-based routing with `<Router base="/ui">` in `app.tsx`
+- **Routes:** `index.tsx` (home), `public/` (public pages), `protected/` (auth-required pages)
+- **Auth utils:** `frontend/src/utils/api.ts` — `login()`, `validateToken()`, `fetchWithAuth()`
 
-## 🛠️ Maintenance Tasks
+### Backend (Micronaut + Gradle)
+- **Java 25**, Micronaut 4.6.2, Netty runtime
+- **Security:** JWT bearer tokens via `micronaut-security-jwt`
+- **Database:** H2 file-based at `.temp/universallogin` with `AUTO_SERVER=TRUE`
+- **Migrations:** Flyway — all schema changes must go through `src/main/resources/db/migration/`
+- **Auth provider:** `AuthenticationProviderUserPassword` — synchronous `HttpRequestAuthenticationProvider`
+- **Static serving:** Frontend built assets served at `/ui/**` via `SpaController` (SPA fallback to `classpath:public/index.html`)
+- **Build integration:** `build.gradle.kts` has `copyFrontend` task that runs `bun run build` and copies `.output/public/` into the backend JAR
 
-### Adding new Dependencies
-Always use the Gradle Version Catalog in `backend/gradle/libs.versions.toml`. Do not hardcode versions in `build.gradle.kts`.
+### API Endpoints
+| Endpoint | Method | Auth | Purpose |
+|----------|--------|------|---------|
+| `/` | GET | Anonymous | Redirects to `/ui/` |
+| `/ui/{path}` | GET | Anonymous | Serves SPA (classpath:public/index.html fallback) |
+| `/api/public/login` | POST | Anonymous | Local username/password login, returns JWT |
+| `/api/protected/home` | GET | Authenticated | Returns `{ "username": "..." }` |
 
-### Adding new Users
-Modify `DataInitializer.java` in the `backend.data` package to add new default records. This ensures consistency across development environments.
+### Frontend Routes (under `/ui/`)
+| Route | Description |
+|-------|-------------|
+| `/` | Home page with links |
+| `/public` | Public landing page |
+| `/public/login` | Login form (local username/password) |
+| `/protected` | Protected page with token validation |
 
-## ⚠️ Known Constraints
-- **Java Version:** The project is configured for **Java 25**. Ensure your runtime environment supports this.
-- **CORS:** Currently configured to allow `http://localhost:3000`. Update `application.properties` if the frontend port changes.
+### Dev Users
+| Username | Password | Notes |
+|----------|----------|-------|
+| admin | admin | Seeded by `DataInitializer` |
+| auditor | auditor | |
+| manager | manager | |
+| staff | staff | |
+
+## Commands
+
+```bash
+# Frontend dev server (port 3000)
+cd frontend && bun run dev
+
+# Frontend production build
+cd frontend && bun run build
+
+# Backend (builds frontend first, runs on port 8080)
+cd backend && ./gradlew run
+
+# Backend compile only
+cd backend && ./gradlew compileJava
+
+# Delete H2 database (forces Flyway re-run)
+rm -f backend/.temp/universallogin.mv.db backend/.temp/universallogin.trace.db
+```
+
+## Conventions
+
+- **Dependencies:** Always use the Gradle Version Catalog in `backend/gradle/libs.versions.toml`. Never hardcode versions in `build.gradle.kts`.
+- **Frontend package manager:** Always use `bun`. Never use `npm`.
+- **Database changes:** Always via Flyway migration files. Never modify schema directly.
+- **New seed users:** Add to `DataInitializer.java` in the `backend.data` package.
+- **Code style:** No comments unless explicitly requested.
+
+## Known Constraints
+
+- **Java 25** — ensure your runtime supports this
+- **CORS** — configured for `http://localhost:3000`. Update `application.properties` if the frontend dev port changes.
+- **JWT secret** — default is `pleaseChangeThisSecretToSomethingRobustAndKeepItSecret`. Override with env var `JWT_GENERATOR_SIGNATURE_SECRET`.
+- **Dev server `/` redirect** — the Vinxi dev server (port 3000) returns 503 for `/` because no route handles it when `baseURL: "/ui"`. The backend (port 8080) correctly redirects `/` to `/ui/` via `SpaController`. Dev users should navigate to `localhost:3000/ui/` directly.
 
 ---
 

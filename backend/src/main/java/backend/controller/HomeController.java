@@ -9,7 +9,7 @@ import java.util.Collections;
 import java.util.Map;
 
 @Secured(SecurityRule.IS_AUTHENTICATED)
-@Controller("/api/home")
+@Controller("/api/protected/home")
 public class HomeController {
 
     @Get
