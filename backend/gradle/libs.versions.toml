@@ -8,11 +8,14 @@ micronaut-serde-processor = { group = "io.micronaut.serde", name = "micronaut-se
 micronaut-serde-jackson = { group = "io.micronaut.serde", name = "micronaut-serde-jackson" }
 micronaut-http-client = { group = "io.micronaut", name = "micronaut-http-client" }
 micronaut-security-jwt = { group = "io.micronaut.security", name = "micronaut-security-jwt" }
+micronaut-security-ldap = { group = "io.micronaut.security", name = "micronaut-security-ldap" }
+micronaut-security-oauth2 = { group = "io.micronaut.security", name = "micronaut-security-oauth2" }
 micronaut-data-jdbc = { group = "io.micronaut.data", name = "micronaut-data-jdbc" }
 micronaut-data-processor = { group = "io.micronaut.data", name = "micronaut-data-processor" }
 micronaut-flyway = { group = "io.micronaut.flyway", name = "micronaut-flyway" }
 micronaut-jdbc-hikari = { group = "io.micronaut.sql", name = "micronaut-jdbc-hikari" }
 h2 = { group = "com.h2database", name = "h2" }
+reactor-core = { group = "io.projectreactor", name = "reactor-core" }
 logback-classic = { group = "ch.qos.logback", name = "logback-classic" }
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
 

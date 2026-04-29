@@ -20,19 +20,20 @@ public class DataInitializer {
     @EventListener
     public void onStartup(StartupEvent event) {
         LOG.info("Initializing dummy data if missing...");
-        addIfMissing("admin", "admin");
-        addIfMissing("auditor", "auditor");
-        addIfMissing("manager", "manager");
-        addIfMissing("staff", "staff");
+        addIfMissing("admin", "admin", "local");
+        addIfMissing("auditor", "auditor", "local");
+        addIfMissing("manager", "manager", "local");
+        addIfMissing("staff", "staff", "local");
         LOG.info("Data initialization complete.");
     }
 
-    private void addIfMissing(String username, String password) {
+    private void addIfMissing(String username, String password, String authProvider) {
         if (userRepository.findByUsername(username).isEmpty()) {
             LOG.info("Adding dummy user: {}", username);
             User user = new User();
             user.setUsername(username);
             user.setPassword(password);
+            user.setAuthProvider(authProvider);
             userRepository.save(user);
         }
     }

@@ -13,14 +13,16 @@ A universal login system with a SolidStart SPA frontend served by a Micronaut ba
 - **Config:** `frontend/app.config.ts` — CSR-only (`ssr: false`), static preset, `baseURL: "/ui"`
 - **Router:** SolidStart file-based routing with `<Router base="/ui">` in `app.tsx`
 - **Routes:** `index.tsx` (home), `public/` (public pages), `protected/` (auth-required pages)
-- **Auth utils:** `frontend/src/utils/api.ts` — `login()`, `validateToken()`, `fetchWithAuth()`
+- **Auth utils:** `frontend/src/utils/api.ts` — `login()`, `loginLdap()`, `validateToken()`, `fetchWithAuth()`, `getSamlRedirectUrl()`, `getOidcRedirectUrl()`
+- **Dev API base:** In dev mode, API calls proxy to `http://localhost:8080` via `API_BASE` in `api.ts`
 
 ### Backend (Micronaut + Gradle)
 - **Java 25**, Micronaut 4.6.2, Netty runtime
-- **Security:** JWT bearer tokens via `micronaut-security-jwt`
+- **Security:** JWT bearer tokens via `micronaut-security-jwt`, LDAP via `micronaut-security-ldap`, OIDC via `micronaut-security-oauth2`
 - **Database:** H2 file-based at `.temp/universallogin` with `AUTO_SERVER=TRUE`
 - **Migrations:** Flyway — all schema changes must go through `src/main/resources/db/migration/`
-- **Auth provider:** `AuthenticationProviderUserPassword` — synchronous `HttpRequestAuthenticationProvider`
+- **Auth providers:** `AuthenticationProviderUserPassword` (local), auto-configured LDAP provider
+- **SAML:** Custom `SamlController` (SP-initiated redirect + ACS callback)
 - **Static serving:** Frontend built assets served at `/ui/**` via `SpaController` (SPA fallback to `classpath:public/index.html`)
 - **Build integration:** `build.gradle.kts` has `copyFrontend` task that runs `bun run build` and copies `.output/public/` into the backend JAR
 
@@ -30,6 +32,12 @@ A universal login system with a SolidStart SPA frontend served by a Micronaut ba
 | `/` | GET | Anonymous | Redirects to `/ui/` |
 | `/ui/{path}` | GET | Anonymous | Serves SPA (classpath:public/index.html fallback) |
 | `/api/public/login` | POST | Anonymous | Local username/password login, returns JWT |
+| `/api/public/auth/providers` | GET | Anonymous | Returns available auth providers and status |
+| `/api/public/auth/login/ldap` | POST | Anonymous | LDAP login, returns JWT |
+| `/api/public/auth/saml/redirect` | GET | Anonymous | Initiates SAML SP-initiated SSO |
+| `/api/public/auth/saml/acs` | POST | Anonymous | SAML Assertion Consumer Service |
+| `/oauth/authorization/generic-oauth` | GET | Anonymous | Initiates OIDC Authorization Code flow |
+| `/oauth/callback/generic-oauth` | GET | Anonymous | OIDC callback |
 | `/api/protected/home` | GET | Authenticated | Returns `{ "username": "..." }` |
 
 ### Frontend Routes (under `/ui/`)
@@ -37,7 +45,7 @@ A universal login system with a SolidStart SPA frontend served by a Micronaut ba
 |-------|-------------|
 | `/` | Home page with links |
 | `/public` | Public landing page |
-| `/public/login` | Login form (local username/password) |
+| `/public/login` | Multi-auth login (4 tabs: local, LDAP, SAML, OIDC) |
 | `/protected` | Protected page with token validation |
 
 ### Dev Users
