@@ -1,86 +1,107 @@
-# 🌌 Universal Login
+# Universal Login
 
-> A modern, secure, and lightweight Multi-Protocol Authentication Gateway.
+A multi-protocol authentication gateway with a SolidStart SPA frontend embedded in a Micronaut backend.
 
----
+## Architecture
 
-## 🚀 Overview
+```
+Browser → Micronaut (port 8080)
+            ├── /api/public/**    → Auth endpoints (anonymous)
+            ├── /api/protected/** → Secured endpoints (JWT)
+            └── /ui/**            → SolidStart SPA (static assets)
+```
 
-Universal Login is a robust monorepo solution designed to handle complex authentication flows with ease. Built with performance and security in mind, it leverages the power of **Micronaut** on the backend and **SolidJS** on the frontend.
+The frontend builds to static assets (via `bun run build`) that are copied into the backend JAR. In production, Micronaut serves everything on a single port. During development, the Vinxi dev server runs separately on port 3000.
 
----
+## Tech Stack
 
-## 🛠️ Technology Stack
+| Layer | Technology |
+|-------|-----------|
+| Backend | Micronaut 4.6.2, Java 25, Netty |
+| Frontend | SolidStart 1.3.2, SolidJS, Vinxi |
+| Auth | JWT bearer tokens (Micronaut Security) |
+| Database | H2 file-based, Micronaut Data JDBC |
+| Migrations | Flyway |
+| Build | Gradle (backend), Bun (frontend) |
 
-### 🔙 Backend (Micronaut)
-- **Framework:** Micronaut 4.6.2 (Java 25)
-- **Security:** JWT-based stateless authentication
-- **Persistence:** Micronaut Data JDBC
-- **Database:** H2 (File-based storage in `.temp/`)
-- **Migrations:** Flyway for automated schema management
-- **Dependency Management:** Gradle Version Catalog (`libs.versions.toml`)
+## Quick Start
 
-### 🔜 Frontend (SolidJS)
-- **Framework:** SolidJS + SolidStart
-- **Routing:** File-based routing with `@solidjs/router`
-- **State Management:** Reactive signals and stores
-- **Auth Flow:** Secure token storage and protected route guards
+### Production (single server on port 8080)
 
----
+```bash
+cd backend && ./gradlew run
+```
 
-## 📂 Project Structure
+Opens `http://localhost:8080` → redirects to `/ui/`.
 
-```text
+### Development (separate servers)
+
+```bash
+# Terminal 1: Backend (port 8080)
+cd backend && ./gradlew run
+
+# Terminal 2: Frontend dev server (port 3000)
+cd frontend && bun run dev
+```
+
+Navigate to `http://localhost:3000/ui/` (the Vinxi dev server does not handle `/` when `baseURL: "/ui"`).
+
+### Dev Users
+
+| Username | Password |
+|----------|----------|
+| admin | admin |
+| auditor | auditor |
+| manager | manager |
+| staff | staff |
+
+## Project Structure
+
+```
 .
-├── backend/            # Micronaut Application
-│   ├── src/            # Source code (Java)
-│   ├── gradle/         # Gradle version catalog
-│   └── .temp/          # Local H2 database storage
-├── frontend/           # SolidJS Application
-│   └── src/            # Source code (TypeScript/TSX)
-└── AGENTS.md           # Documentation for AI Agents
+├── backend/                  # Micronaut application
+│   ├── src/main/java/backend/
+│   │   ├── controller/       # HTTP controllers
+│   │   ├── domain/           # JPA entities
+│   │   ├── repository/       # Data repositories
+│   │   ├── security/         # Auth providers
+│   │   └── data/             # Seed data
+│   ├── src/main/resources/
+│   │   ├── application.properties
+│   │   └── db/migration/     # Flyway migrations
+│   └── build.gradle.kts
+├── frontend/                 # SolidStart SPA
+│   ├── src/
+│   │   ├── routes/           # File-based routing
+│   │   ├── utils/            # API helpers
+│   │   └── app.tsx           # Root app component
+│   ├── app.config.ts
+│   └── package.json
+├── docs/                     # Documentation
+│   ├── requirements.md
+│   ├── architecture.md
+│   └── api-reference.md
+└── AGENTS.md                 # AI agent context
 ```
 
----
+## Documentation
 
-## 🏁 Getting Started
+- [Requirements](docs/requirements.md)
+- [Architecture](docs/architecture.md)
+- [API Reference](docs/api-reference.md)
+- [Multi-Auth Implementation Plan](docs/superpowers/plans/2026-04-29-multi-auth-login.md)
 
-### 1️⃣ Backend Setup
+## Environment Variables
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `JWT_GENERATOR_SIGNATURE_SECRET` | `pleaseChangeThisSecretToSomethingRobustAndKeepItSecret` | JWT signing key |
+| `OIDC_CLIENT_ID` | `my-client-id` | OIDC client ID |
+| `OIDC_CLIENT_SECRET` | `my-client-secret` | OIDC client secret |
+| `OIDC_ISSUER` | `https://your-oidc-provider.example.com/realms/master` | OIDC issuer URL |
+
+## Reset Database
+
 ```bash
-cd backend
-./gradlew run
+rm -f backend/.temp/universallogin.mv.db backend/.temp/universallogin.trace.db
 ```
-*The server will start on `http://localhost:8080`.*
-
-### 2️⃣ Frontend Setup
-```bash
-cd frontend
-npm install
-npm run dev
-```
-*The app will be available on `http://localhost:3000`.*
-
-### 🔑 Default Accounts
-The system automatically initializes with these dummy accounts for testing:
-- **Admin:** `admin / admin`
-- **Auditor:** `auditor / auditor`
-- **Manager:** `manager / manager`
-- **Staff:** `staff / staff`
-
----
-
-## ✨ Features
-- [x] **JWT Authentication:** Secure token-based auth flow.
-- [x] **Self-Healing Data:** Auto-initializes dummy records if missing.
-- [x] **Persistent Storage:** File-based H2 database for local development.
-- [x] **Clean Architecture:** Separated domain, repository, and controller layers.
-- [x] **Reactive Frontend:** Lightning-fast UI built with SolidJS.
-
----
-
-## 🤝 Contributing
-Feel free to open issues or submit pull requests to help improve the Universal Login experience!
-
----
-
-*Made with ❤️ by [ayamdotdev](https://github.com/ayamdotdev)*
