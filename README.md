@@ -96,9 +96,14 @@ Navigate to `http://localhost:3000/ui/` (the Vinxi dev server does not handle `/
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `JWT_GENERATOR_SIGNATURE_SECRET` | `pleaseChangeThisSecretToSomethingRobustAndKeepItSecret` | JWT signing key |
-| `OIDC_CLIENT_ID` | `my-client-id` | OIDC client ID |
-| `OIDC_CLIENT_SECRET` | `my-client-secret` | OIDC client secret |
-| `OIDC_ISSUER` | `https://your-oidc-provider.example.com/realms/master` | OIDC issuer URL |
+| `LDAP_ENABLED` | `false` | Enable generic LDAP |
+| `AD_ENABLED` | `false` | Enable Windows Active Directory |
+| `SAML_ENABLED` | `false` | Enable generic SAML |
+| `ENTRA_SAML_ENABLED` | `false` | Enable Microsoft Entra ID SAML |
+| `OIDC_ENABLED` | `false` | Enable generic OIDC |
+| `ENTRA_OIDC_ENABLED` | `false` | Enable Microsoft Entra ID OIDC |
+| `GITHUB_OIDC_ENABLED` | `false` | Enable GitHub OIDC |
+| `GITLAB_OIDC_ENABLED` | `false` | Enable GitLab OIDC |
 
 ## Reset Database
 

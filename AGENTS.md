@@ -32,12 +32,16 @@ A universal login system with a SolidStart SPA frontend served by a Micronaut ba
 | `/` | GET | Anonymous | Redirects to `/ui/` |
 | `/ui/{path}` | GET | Anonymous | Serves SPA (classpath:public/index.html fallback) |
 | `/api/public/login` | POST | Anonymous | Local username/password login, returns JWT |
-| `/api/public/auth/providers` | GET | Anonymous | Returns available auth providers and status |
-| `/api/public/auth/login/ldap` | POST | Anonymous | LDAP login, returns JWT |
-| `/api/public/auth/saml/redirect` | GET | Anonymous | Initiates SAML SP-initiated SSO |
-| `/api/public/auth/saml/acs` | POST | Anonymous | SAML Assertion Consumer Service |
-| `/oauth/authorization/generic-oauth` | GET | Anonymous | Initiates OIDC Authorization Code flow |
-| `/oauth/callback/generic-oauth` | GET | Anonymous | OIDC callback |
+| `/api/public/auth/providers` | GET | Anonymous | Returns available auth providers and status (dynamic) |
+| `/api/public/auth/login/ldap` | POST | Anonymous | LDAP / Windows AD login, returns JWT |
+| `/api/public/auth/saml/generic/redirect` | GET | Anonymous | Initiates SAML SP-initiated SSO |
+| `/api/public/auth/saml/generic/acs` | POST | Anonymous | SAML ACS callback |
+| `/api/public/auth/saml/entra-id/redirect` | GET | Anonymous | Initiates Microsoft Entra ID SAML SSO |
+| `/api/public/auth/saml/entra-id/acs` | POST | Anonymous | Entra ID SAML ACS callback |
+| `/oauth/authorization/generic-oauth` | GET | Anonymous | Initiates generic OIDC flow |
+| `/oauth/authorization/entra-id-oidc` | GET | Anonymous | Initiates Microsoft Entra ID OIDC flow |
+| `/oauth/authorization/github` | GET | Anonymous | Initiates GitHub OIDC flow |
+| `/oauth/authorization/gitlab` | GET | Anonymous | Initiates GitLab OIDC flow |
 | `/api/protected/home` | GET | Authenticated | Returns `{ "username": "..." }` |
 
 ### Frontend Routes (under `/ui/`)
@@ -45,7 +49,7 @@ A universal login system with a SolidStart SPA frontend served by a Micronaut ba
 |-------|-------------|
 | `/` | Home page with links |
 | `/public` | Public landing page |
-| `/public/login` | Multi-auth login (4 tabs: local, LDAP, SAML, OIDC) |
+| `/public/login` | Dynamic multi-auth login (9 providers, only enabled shown) |
 | `/protected` | Protected page with token validation |
 
 ### Dev Users
@@ -88,6 +92,7 @@ rm -f backend/.temp/universallogin.mv.db backend/.temp/universallogin.trace.db
 - **Java 25** — ensure your runtime supports this
 - **CORS** — configured for `http://localhost:3000`. Update `application.properties` if the frontend dev port changes.
 - **JWT secret** — default is `pleaseChangeThisSecretToSomethingRobustAndKeepItSecret`. Override with env var `JWT_GENERATOR_SIGNATURE_SECRET`.
+- **Provider toggle env vars** — set to `true` to enable: `LDAP_ENABLED`, `AD_ENABLED`, `SAML_ENABLED`, `ENTRA_SAML_ENABLED`, `OIDC_ENABLED`, `ENTRA_OIDC_ENABLED`, `GITHUB_OIDC_ENABLED`, `GITLAB_OIDC_ENABLED`. All default to `false` except local.
 - **Dev server `/` redirect** — the Vinxi dev server (port 3000) returns 503 for `/` because no route handles it when `baseURL: "/ui"`. The backend (port 8080) correctly redirects `/` to `/ui/` via `SpaController`. Dev users should navigate to `localhost:3000/ui/` directly.
 
 ---

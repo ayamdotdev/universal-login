@@ -6,7 +6,16 @@ export interface ApiResponse<T = any> {
   error?: string;
 }
 
-export type AuthProvider = "local" | "ldap" | "saml" | "oidc";
+export type AuthProvider =
+  | "local"
+  | "ldap"
+  | "windows-ad"
+  | "saml"
+  | "entra-id-saml"
+  | "oidc"
+  | "entra-id-oidc"
+  | "github"
+  | "gitlab";
 
 export async function fetchWithAuth(
   url: string,
@@ -90,6 +99,22 @@ export function getOidcRedirectUrl(): string {
   return `${API_BASE}/oauth/authorization/generic-oauth`;
 }
 
+export function getEntraIdOidcRedirectUrl(): string {
+  return `${API_BASE}/oauth/authorization/entra-id-oidc`;
+}
+
+export function getGithubRedirectUrl(): string {
+  return `${API_BASE}/oauth/authorization/github`;
+}
+
+export function getGitlabRedirectUrl(): string {
+  return `${API_BASE}/oauth/authorization/gitlab`;
+}
+
 export function getSamlRedirectUrl(): string {
-  return `${API_BASE}/api/public/auth/saml/redirect`;
+  return `${API_BASE}/api/public/auth/saml/generic/redirect`;
+}
+
+export function getEntraIdSamlRedirectUrl(): string {
+  return `${API_BASE}/api/public/auth/saml/entra-id/redirect`;
 }

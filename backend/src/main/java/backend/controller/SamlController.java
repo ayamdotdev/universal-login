@@ -31,15 +31,25 @@ public class SamlController {
         this.tokenGenerator = tokenGenerator;
     }
 
-    @Get("/redirect")
-    public HttpResponse<?> samlRedirect() {
-        String idpSsoUrl = System.getProperty("saml.idp.sso.url",
-                "https://your-idp.example.com/saml/sso");
-        String spEntityId = System.getProperty("saml.sp.entity.id",
-                "universal-login");
-        String relayState = generateRelayState();
+    @Get("/generic/redirect")
+    public HttpResponse<?> samlGenericRedirect() {
+        return samlRedirect(
+                env("SAML_IDP_SSO_URL", "https://your-idp.example.com/saml/sso"),
+                env("SAML_SP_ENTITY_ID", "universal-login"),
+                env("SAML_SP_ACS_URL", "http://localhost:8080/api/public/auth/saml/generic/acs"));
+    }
 
-        String samlRequest = buildAuthnRequest(spEntityId);
+    @Get("/entra-id/redirect")
+    public HttpResponse<?> samlEntraIdRedirect() {
+        return samlRedirect(
+                env("ENTRA_SAML_IDP_SSO_URL", "https://login.microsoftonline.com/your-tenant-id/saml2"),
+                env("ENTRA_SAML_SP_ENTITY_ID", "universal-login"),
+                env("ENTRA_SAML_SP_ACS_URL", "http://localhost:8080/api/public/auth/saml/entra-id/acs"));
+    }
+
+    private HttpResponse<?> samlRedirect(String idpSsoUrl, String spEntityId, String acsUrl) {
+        String relayState = generateRelayState();
+        String samlRequest = buildAuthnRequest(spEntityId, acsUrl, idpSsoUrl);
         String encoded = Base64.getEncoder().encodeToString(
                 samlRequest.getBytes(StandardCharsets.UTF_8));
 
@@ -51,10 +61,21 @@ public class SamlController {
         return HttpResponse.redirect(URI.create(redirectUrl));
     }
 
-    @Post(consumes = {"application/x-www-form-urlencoded"})
-    public HttpResponse<?> assertionConsumerService(
+    @Post(value = "/generic/acs", consumes = {"application/x-www-form-urlencoded"})
+    public HttpResponse<?> genericAcs(
             @QueryValue(value = "SAMLResponse", defaultValue = "") String samlResponseGet,
             @Body String body) {
+        return assertionConsumerService(samlResponseGet, body);
+    }
+
+    @Post(value = "/entra-id/acs", consumes = {"application/x-www-form-urlencoded"})
+    public HttpResponse<?> entraIdAcs(
+            @QueryValue(value = "SAMLResponse", defaultValue = "") String samlResponseGet,
+            @Body String body) {
+        return assertionConsumerService(samlResponseGet, body);
+    }
+
+    private HttpResponse<?> assertionConsumerService(String samlResponseGet, String body) {
         LOG.info("SAML ACS received");
 
         String samlResponse = samlResponseGet;
@@ -97,15 +118,15 @@ public class SamlController {
         return HttpResponse.serverError(Map.of("error", "Token generation failed"));
     }
 
-    private String buildAuthnRequest(String spEntityId) {
+    private String buildAuthnRequest(String spEntityId, String acsUrl, String destination) {
         String id = "_" + generateRelayState();
         return "<samlp:AuthnRequest xmlns:samlp=\"urn:oasis:names:tc:SAML:2.0:protocol\" "
                 + "xmlns:saml=\"urn:oasis:names:tc:SAML:2.0:assertion\" "
                 + "ID=\"" + id + "\" "
                 + "Version=\"2.0\" "
                 + "IssueInstant=\"" + java.time.Instant.now().toString() + "\" "
-                + "AssertionConsumerServiceURL=\"http://localhost:8080/api/public/auth/saml/acs\" "
-                + "Destination=\"https://your-idp.example.com/saml/sso\">"
+                + "AssertionConsumerServiceURL=\"" + acsUrl + "\" "
+                + "Destination=\"" + destination + "\">"
                 + "<saml:Issuer>" + spEntityId + "</saml:Issuer>"
                 + "</samlp:AuthnRequest>";
     }
@@ -149,5 +170,10 @@ public class SamlController {
 
     private String urlEncode(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    private String env(String key, String defaultValue) {
+        String val = System.getenv(key);
+        return (val != null && !val.isBlank()) ? val : defaultValue;
     }
 }

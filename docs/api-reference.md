@@ -56,7 +56,7 @@ LDAP/AD authentication. Backend binds to LDAP server with the provided credentia
 
 ---
 
-### GET /api/public/auth/saml/redirect
+### GET /api/public/auth/saml/generic/redirect
 
 Initiates SAML SP-initiated SSO. Redirects browser to the configured IdP SSO URL with a SAML AuthnRequest.
 
@@ -64,7 +64,7 @@ Initiates SAML SP-initiated SSO. Redirects browser to the configured IdP SSO URL
 
 ---
 
-### POST /api/public/auth/saml/acs
+### POST /api/public/auth/saml/generic/acs
 
 SAML Assertion Consumer Service endpoint. Receives the SAML Response from the IdP after user authentication.
 
@@ -88,11 +88,49 @@ SAMLResponse=<base64-encoded-saml-response>&RelayState=<state>
 
 ---
 
+### GET /api/public/auth/saml/entra-id/redirect
+
+Initiates Microsoft Entra ID SAML SSO.
+
+**Response (302):** Redirect to Microsoft Entra ID SAML SSO URL.
+
+---
+
+### POST /api/public/auth/saml/entra-id/acs
+
+Entra ID SAML Assertion Consumer Service. Same format as generic SAML ACS.
+
+---
+
 ### GET /oauth/authorization/generic-oauth
 
-Initiates OIDC Authorization Code flow. Redirects to the configured OIDC provider. Handled automatically by Micronaut Security OAuth2.
+Initiates generic OIDC Authorization Code flow. Redirects to the configured OIDC provider. Handled automatically by Micronaut Security OAuth2.
 
 **Response (302):** Redirect to OIDC provider's authorization endpoint.
+
+---
+
+### GET /oauth/authorization/entra-id-oidc
+
+Initiates Microsoft Entra ID OIDC flow.
+
+**Response (302):** Redirect to Microsoft Entra ID authorization endpoint.
+
+---
+
+### GET /oauth/authorization/github
+
+Initiates GitHub OIDC flow.
+
+**Response (302):** Redirect to GitHub authorization endpoint.
+
+---
+
+### GET /oauth/authorization/gitlab
+
+Initiates GitLab OIDC flow.
+
+**Response (302):** Redirect to GitLab authorization endpoint.
 
 ---
 
@@ -108,28 +146,21 @@ OIDC callback endpoint. Receives authorization code from OIDC provider, exchange
 
 ### GET /api/public/auth/providers
 
-Returns available authentication providers and their status.
+Returns available authentication providers and their status. Providers are dynamically toggled via environment variables.
 
 **Response (200):**
 
 ```json
 {
-  "local": {
-    "enabled": true,
-    "label": "Username / Password"
-  },
-  "ldap": {
-    "enabled": true,
-    "label": "AD / LDAP"
-  },
-  "saml": {
-    "enabled": true,
-    "label": "SAML"
-  },
-  "oidc": {
-    "enabled": true,
-    "label": "OpenID Connect"
-  }
+  "local": { "enabled": true, "label": "Username / Password", "type": "form" },
+  "ldap": { "enabled": false, "label": "AD / LDAP", "type": "form" },
+  "windows-ad": { "enabled": false, "label": "Windows Active Directory", "type": "form" },
+  "saml": { "enabled": false, "label": "SAML", "type": "redirect" },
+  "entra-id-saml": { "enabled": false, "label": "Microsoft Entra ID (SAML)", "type": "redirect" },
+  "oidc": { "enabled": false, "label": "OpenID Connect", "type": "redirect" },
+  "entra-id-oidc": { "enabled": false, "label": "Microsoft Entra ID (OIDC)", "type": "redirect" },
+  "github": { "enabled": false, "label": "GitHub", "type": "redirect" },
+  "gitlab": { "enabled": false, "label": "GitLab", "type": "redirect" }
 }
 ```
 
