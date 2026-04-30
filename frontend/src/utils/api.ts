@@ -6,16 +6,23 @@ export interface ApiResponse<T = any> {
   error?: string;
 }
 
-export type AuthProvider =
-  | "local"
-  | "ldap"
-  | "windows-ad"
-  | "saml"
-  | "entra-id-saml"
-  | "oidc"
-  | "entra-id-oidc"
-  | "github"
-  | "gitlab";
+export interface AuthConfigResponse {
+  id: number;
+  name: string;
+  type: string;
+  enabled: boolean;
+  configJson?: string;
+  config?: Record<string, any>;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AuthProviderInfo {
+  id: number;
+  name: string;
+  type: string;
+  config: Record<string, any>;
+}
 
 export async function fetchWithAuth(
   url: string,
@@ -37,84 +44,133 @@ export async function validateToken(): Promise<boolean> {
       return false;
     }
     return response.ok;
-  } catch (error) {
-    console.error("Token validation error:", error);
+  } catch {
     return false;
   }
 }
 
-export async function login(
+export async function getProviders(): Promise<AuthProviderInfo[]> {
+  try {
+    const res = await fetch(`${API_BASE}/api/public/auth/providers`);
+    if (res.ok) return await res.json();
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+export async function register(username: string, password: string, email: string): Promise<ApiResponse> {
+  try {
+    const res = await fetch(`${API_BASE}/api/public/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password, email }),
+    });
+    const data = await res.json();
+    if (res.ok) return { success: true, data };
+    return { success: false, error: data.error || "Registration failed" };
+  } catch {
+    return { success: false, error: "Network error" };
+  }
+}
+
+export async function loginWithConfig(
+  configId: number,
   username: string,
   password: string
-): Promise<ApiResponse<{ access_token: string }>> {
+): Promise<ApiResponse<{ access_token?: string; mfa_required?: boolean; mfa_session_id?: string }>> {
   try {
-    const response = await fetch(`${API_BASE}/api/public/login`, {
+    const response = await fetch(`${API_BASE}/api/public/auth/login/${configId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
     });
-    if (response.ok) {
-      const data = await response.json();
-      return { success: true, data };
-    }
-    return {
-      success: false,
-      error:
-        response.status === 401
-          ? "Invalid username or password"
-          : "Login failed",
-    };
-  } catch (error) {
-    return { success: false, error: "Network error. Please check your connection." };
+    const data = await response.json();
+    if (response.ok) return { success: true, data };
+    return { success: false, error: data.error || "Login failed" };
+  } catch {
+    return { success: false, error: "Network error" };
   }
 }
 
-export async function loginLdap(
-  username: string,
-  password: string
-): Promise<ApiResponse<{ access_token: string }>> {
+export async function verifyMfa(mfaSessionId: string, code: string): Promise<ApiResponse<{ access_token: string }>> {
   try {
-    const response = await fetch(`${API_BASE}/api/public/auth/login/ldap`, {
+    const res = await fetch(`${API_BASE}/api/public/auth/mfa/verify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ mfa_session_id: mfaSessionId, code }),
     });
-    if (response.ok) {
-      const data = await response.json();
-      return { success: true, data };
-    }
-    return {
-      success: false,
-      error:
-        response.status === 401
-          ? "Invalid LDAP credentials"
-          : "LDAP login failed",
-    };
-  } catch (error) {
-    return { success: false, error: "Network error. Please check your connection." };
+    const data = await res.json();
+    if (res.ok) return { success: true, data };
+    return { success: false, error: data.error || "MFA verification failed" };
+  } catch {
+    return { success: false, error: "Network error" };
   }
 }
 
-export function getOidcRedirectUrl(): string {
-  return `${API_BASE}/oauth/authorization/generic-oauth`;
+export async function mfaSetup(): Promise<ApiResponse<{ secret: string; otpauth_url: string }>> {
+  try {
+    const res = await fetchWithAuth("/api/protected/mfa/setup");
+    const data = await res.json();
+    if (res.ok) return { success: true, data };
+    return { success: false, error: data.error || "MFA setup failed" };
+  } catch {
+    return { success: false, error: "Network error" };
+  }
 }
 
-export function getEntraIdOidcRedirectUrl(): string {
-  return `${API_BASE}/oauth/authorization/entra-id-oidc`;
+export async function mfaVerifySetup(code: string): Promise<ApiResponse> {
+  try {
+    const res = await fetchWithAuth("/api/protected/mfa/verify-setup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    const data = await res.json();
+    if (res.ok) return { success: true, data };
+    return { success: false, error: data.error || "Verification failed" };
+  } catch {
+    return { success: false, error: "Network error" };
+  }
 }
 
-export function getGithubRedirectUrl(): string {
-  return `${API_BASE}/oauth/authorization/github`;
+export async function getRedirectUrl(configId: number): Promise<string | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/public/auth/redirect/${configId}`);
+    if (res.ok) {
+      const data = await res.json();
+      return data.redirectUrl ? `${API_BASE}${data.redirectUrl}` : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
-export function getGitlabRedirectUrl(): string {
-  return `${API_BASE}/oauth/authorization/gitlab`;
+export async function listAuthConfigs(): Promise<AuthConfigResponse[]> {
+  const res = await fetchWithAuth("/api/protected/auth-config");
+  return res.ok ? await res.json() : [];
 }
 
-export function getSamlRedirectUrl(): string {
-  return `${API_BASE}/api/public/auth/saml/generic/redirect`;
+export async function createAuthConfig(config: Partial<AuthConfigResponse>): Promise<AuthConfigResponse | null> {
+  const res = await fetchWithAuth("/api/protected/auth-config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(config),
+  });
+  return res.ok ? await res.json() : null;
 }
 
-export function getEntraIdSamlRedirectUrl(): string {
-  return `${API_BASE}/api/public/auth/saml/entra-id/redirect`;
+export async function updateAuthConfig(id: number, config: Partial<AuthConfigResponse>): Promise<AuthConfigResponse | null> {
+  const res = await fetchWithAuth(`/api/protected/auth-config/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(config),
+  });
+  return res.ok ? await res.json() : null;
+}
+
+export async function deleteAuthConfig(id: number): Promise<boolean> {
+  const res = await fetchWithAuth(`/api/protected/auth-config/${id}`, { method: "DELETE" });
+  return res.ok;
 }
