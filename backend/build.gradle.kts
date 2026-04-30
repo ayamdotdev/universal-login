@@ -1,88 +1,53 @@
 plugins {
-    alias(libs.plugins.micronaut.application)
-    alias(libs.plugins.shadow)
-    alias(libs.plugins.micronaut.aot)
+	alias(libs.plugins.spring.boot)
+	alias(libs.plugins.spring.dependency.management)
+	java
 }
 
-version = "0.1"
-group = "backend"
+group = "dev.ayam"
+version = "0.0.1-SNAPSHOT"
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
+	}
+}
 
 repositories {
-    mavenCentral()
+	mavenCentral()
+	maven { url = uri("https://build.shibboleth.net/maven/releases") }
 }
 
 dependencies {
-    annotationProcessor(libs.micronaut.http.validation)
-    annotationProcessor(libs.micronaut.serde.processor)
-    annotationProcessor(libs.micronaut.data.processor)
-    implementation(libs.micronaut.serde.jackson)
-    implementation(libs.micronaut.security.jwt)
-    implementation(libs.micronaut.security.ldap)
-    implementation(libs.micronaut.security.oauth2)
-    implementation(libs.reactor.core)
-    implementation(libs.micronaut.data.jdbc)
-    implementation(libs.micronaut.flyway)
-    implementation(libs.micronaut.jdbc.hikari)
-    compileOnly(libs.micronaut.http.client)
-    runtimeOnly(libs.logback.classic)
-    runtimeOnly(libs.h2)
-    testImplementation(libs.micronaut.http.client)
-    testRuntimeOnly(libs.junit.platform.launcher)
+	implementation(libs.spring.boot.starter.web)
+	implementation(libs.spring.boot.starter.security)
+	implementation(libs.spring.boot.starter.data.jdbc)
+	implementation(libs.spring.boot.starter.ldap)
+	implementation(libs.spring.boot.starter.security.oauth2.resource.server)
+	implementation(libs.spring.boot.starter.validation)
+	implementation(libs.spring.boot.flyway)
+	implementation(libs.bouncycastle.provider)
+	runtimeOnly(libs.h2)
+	testImplementation(libs.spring.boot.starter.test)
+	testImplementation(libs.spring.security.test)
+	testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-application {
-    mainClass = "backend.Application"
-}
-
-java {
-    sourceCompatibility = JavaVersion.toVersion("25")
-    targetCompatibility = JavaVersion.toVersion("25")
-}
-
-graalvmNative.toolchainDetection = false
-
-micronaut {
-    runtime("netty")
-    testRuntime("junit5")
-    processing {
-        incremental(true)
-        annotations("backend.*")
-    }
-    aot {
-        // Please review carefully the optimizations enabled below
-        // Check https://micronaut-projects.github.io/micronaut-aot/latest/guide/ for more details
-        optimizeServiceLoading = false
-        convertYamlToJava = false
-        precomputeOperations = true
-        cacheEnvironment = true
-        optimizeClassLoading = true
-        deduceEnvironment = true
-        optimizeNetty = true
-        replaceLogbackXml = true
-    }
-
-}
-
-tasks.named<io.micronaut.gradle.docker.NativeImageDockerfile>("dockerfileNative") {
-    jdkVersion = "25"
+tasks.withType<Test> {
+	useJUnitPlatform()
 }
 
 val buildFrontend = tasks.register<Exec>("buildFrontend") {
-    workingDir = file("../frontend")
-    commandLine("bun", "run", "build")
+	workingDir = file("../frontend")
+	commandLine("bun", "run", "build")
 }
 
 val copyFrontend = tasks.register<Copy>("copyFrontend") {
-    dependsOn(buildFrontend)
-    from("../frontend/.output/public")
-    into(layout.buildDirectory.dir("resources/main/public"))
+	dependsOn(buildFrontend)
+	from("../frontend/.output/public")
+	into(layout.buildDirectory.dir("resources/main/public"))
 }
 
 tasks.named("processResources") {
-    dependsOn(copyFrontend)
+	dependsOn(copyFrontend)
 }
-
-tasks.named("inspectRuntimeClasspath") {
-    dependsOn(copyFrontend)
-}
-

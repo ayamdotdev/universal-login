@@ -1,25 +1,26 @@
 [versions]
-micronaut = "4.6.2"
-shadow = "8.3.9"
+java = "25"
+spring-boot = "4.0.6"
+spring-dependency-management = "1.1.7"
+h2 = "2.4.240"
+bouncycastle = "1.80"
 
 [libraries]
-micronaut-http-validation = { group = "io.micronaut", name = "micronaut-http-validation" }
-micronaut-serde-processor = { group = "io.micronaut.serde", name = "micronaut-serde-processor" }
-micronaut-serde-jackson = { group = "io.micronaut.serde", name = "micronaut-serde-jackson" }
-micronaut-http-client = { group = "io.micronaut", name = "micronaut-http-client" }
-micronaut-security-jwt = { group = "io.micronaut.security", name = "micronaut-security-jwt" }
-micronaut-security-ldap = { group = "io.micronaut.security", name = "micronaut-security-ldap" }
-micronaut-security-oauth2 = { group = "io.micronaut.security", name = "micronaut-security-oauth2" }
-micronaut-data-jdbc = { group = "io.micronaut.data", name = "micronaut-data-jdbc" }
-micronaut-data-processor = { group = "io.micronaut.data", name = "micronaut-data-processor" }
-micronaut-flyway = { group = "io.micronaut.flyway", name = "micronaut-flyway" }
-micronaut-jdbc-hikari = { group = "io.micronaut.sql", name = "micronaut-jdbc-hikari" }
-h2 = { group = "com.h2database", name = "h2" }
-reactor-core = { group = "io.projectreactor", name = "reactor-core" }
-logback-classic = { group = "ch.qos.logback", name = "logback-classic" }
-junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-data-jdbc = { module = "org.springframework.boot:spring-boot-starter-data-jdbc" }
+spring-boot-starter-ldap = { module = "org.springframework.boot:spring-boot-starter-ldap" }
+spring-boot-starter-security-oauth2-client = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-client" }
+spring-boot-starter-security-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
+spring-boot-starter-security-saml2 = { module = "org.springframework.boot:spring-boot-starter-security-saml2" }
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-boot-flyway = { module = "org.springframework.boot:spring-boot-flyway" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-security-test = { module = "org.springframework.security:spring-security-test" }
+h2 = { module = "com.h2database:h2", version.ref = "h2" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+bouncycastle-provider = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 
 [plugins]
-micronaut-application = { id = "io.micronaut.application", version.ref = "micronaut" }
-micronaut-aot = { id = "io.micronaut.aot", version.ref = "micronaut" }
-shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }

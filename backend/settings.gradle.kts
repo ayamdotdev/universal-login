@@ -1,8 +1,1 @@
-
-
-
-
-
-
-rootProject.name="backend"
-
+rootProject.name = "universal-login"
