@@ -1,246 +1,202 @@
-import { createSignal, onMount, For, Show } from "solid-js";
+import { createSignal, onMount, Show, For } from "solid-js";
 import { useNavigate, A } from "@solidjs/router";
-import {
-  login,
-  loginLdap,
-  getOidcRedirectUrl,
-  getEntraIdOidcRedirectUrl,
-  getGithubRedirectUrl,
-  getGitlabRedirectUrl,
-  getSamlRedirectUrl,
-  getEntraIdSamlRedirectUrl,
-} from "../../utils/api";
-import type { AuthProvider } from "../../utils/api";
+import { getProviders, loginWithConfig, getRedirectUrl, verifyMfa } from "../../utils/api";
+import type { AuthProviderInfo } from "../../utils/api";
 
-interface ProviderInfo {
-  enabled: boolean;
-  label: string;
-  type: "form" | "redirect";
-}
-
-type ProvidersMap = Record<string, ProviderInfo>;
-
-const REDIRECT_URLS: Record<string, () => string> = {
-  saml: getSamlRedirectUrl,
-  "entra-id-saml": getEntraIdSamlRedirectUrl,
-  oidc: getOidcRedirectUrl,
-  "entra-id-oidc": getEntraIdOidcRedirectUrl,
-  github: getGithubRedirectUrl,
-  gitlab: getGitlabRedirectUrl,
+const TYPE_LABELS: Record<string, string> = {
+  LOCAL: "Local",
+  LDAP: "LDAP",
+  AD: "Active Directory",
+  SAML: "SAML",
+  OIDC: "OpenID Connect",
+  OAUTH2: "OAuth2",
 };
 
-const REDIRECT_DESCRIPTIONS: Record<string, string> = {
-  saml: "You will be redirected to your organization\u2019s SAML identity provider.",
-  "entra-id-saml":
-    "You will be redirected to Microsoft Entra ID for SAML authentication.",
-  oidc: "You will be redirected to your OpenID Connect provider for authentication.",
-  "entra-id-oidc":
-    "You will be redirected to Microsoft Entra ID for authentication.",
-  github: "You will be redirected to GitHub for authentication.",
-  gitlab: "You will be redirected to GitLab for authentication.",
-};
-
-const REDIRECT_BUTTON_LABELS: Record<string, string> = {
-  saml: "Sign In with SAML",
-  "entra-id-saml": "Sign In with Microsoft Entra ID",
-  oidc: "Sign In with OpenID Connect",
-  "entra-id-oidc": "Sign In with Microsoft Entra ID",
-  github: "Sign In with GitHub",
-  gitlab: "Sign In with GitLab",
-};
-
-const FORM_DESCRIPTIONS: Record<string, string> = {
-  local: "",
-  ldap: "Authenticate using your corporate AD / LDAP credentials.",
-  "windows-ad":
-    "Authenticate using your Windows Active Directory credentials.",
-};
-
-const FORM_BUTTON_LABELS: Record<string, string> = {
-  local: "Sign In",
-  ldap: "Sign In with LDAP",
-  "windows-ad": "Sign In with Windows AD",
-};
+const FORM_TYPES = new Set(["LOCAL", "LDAP", "AD"]);
+const REDIRECT_TYPES = new Set(["SAML", "OIDC", "OAUTH2"]);
 
 export default function Login() {
-  const [providers, setProviders] = createSignal<ProvidersMap>({});
-  const [tab, setTab] = createSignal<string>("local");
+  const [providers, setProviders] = createSignal<AuthProviderInfo[]>([]);
+  const [selectedId, setSelectedId] = createSignal<number | null>(null);
   const [username, setUsername] = createSignal("");
   const [password, setPassword] = createSignal("");
   const [error, setError] = createSignal("");
   const [loading, setLoading] = createSignal(false);
+  const [mfaRequired, setMfaRequired] = createSignal(false);
+  const [mfaSessionId, setMfaSessionId] = createSignal("");
+  const [mfaCode, setMfaCode] = createSignal("");
+
   const navigate = useNavigate();
 
   onMount(async () => {
-    try {
-      const res = await fetch(
-        `${import.meta.env.DEV ? "http://localhost:8080" : ""}/api/public/auth/providers`
-      );
-      if (res.ok) {
-        const data: ProvidersMap = await res.json();
-        setProviders(data);
-        const enabled = Object.entries(data).find(([, v]) => v.enabled);
-        if (enabled) setTab(enabled[0]);
-      }
-    } catch {
-      setProviders({
-        local: { enabled: true, label: "Username / Password", type: "form" },
-      });
-    }
+    const list = await getProviders();
+    setProviders(list);
+    if (list.length > 0) setSelectedId(list[0].id);
   });
 
-  const enabledProviders = () =>
-    Object.entries(providers()).filter(([, v]) => v.enabled);
+  const selected = () => providers().find((p) => p.id === selectedId());
 
   const handleFormLogin = async (e: Event) => {
     e.preventDefault();
     setError("");
     setLoading(true);
+    const id = selectedId();
+    if (!id) { setError("No auth config selected"); setLoading(false); return; }
 
-    const key = tab();
-    let result;
-    if (key === "local") {
-      result = await login(username(), password());
-    } else {
-      result = await loginLdap(username(), password());
+    const result = await loginWithConfig(id, username(), password());
+    setLoading(false);
+
+    if (!result.success) {
+      setError(result.error || "Login failed");
+      return;
     }
 
-    setLoading(false);
-    if (result.success && result.data?.access_token) {
+    if (result.data?.mfa_required) {
+      setMfaRequired(true);
+      setMfaSessionId(result.data.mfa_session_id!);
+      return;
+    }
+
+    if (result.data?.access_token) {
       localStorage.setItem("token", result.data.access_token);
       navigate("/protected");
-    } else {
-      setError(result.error || "Login failed.");
     }
   };
 
-  const handleRedirect = (key: string) => {
-    const urlFn = REDIRECT_URLS[key];
-    if (urlFn) {
-      window.location.href = urlFn();
+  const handleMfaVerify = async (e: Event) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    const result = await verifyMfa(mfaSessionId(), mfaCode());
+    setLoading(false);
+
+    if (!result.success) {
+      setError(result.error || "Invalid code");
+      return;
+    }
+
+    if (result.data?.access_token) {
+      localStorage.setItem("token", result.data.access_token);
+      navigate("/protected");
+    }
+  };
+
+  const handleRedirect = async () => {
+    const id = selectedId();
+    if (!id) return;
+    const url = await getRedirectUrl(id);
+    if (url) {
+      window.location.href = url;
+    } else {
+      setError("Could not get redirect URL");
     }
   };
 
   return (
-    <main style={{ padding: "2rem", "max-width": "480px", margin: "0 auto" }}>
-      <h1>Sign In</h1>
+    <div>
+      <h1>Login</h1>
 
-      <Show when={enabledProviders().length > 0}>
-        <div
-          style={{
-            display: "flex",
-            "flex-wrap": "wrap",
-            "border-bottom": "1px solid #ccc",
-            "margin-bottom": "1rem",
-          }}
-        >
-          <For each={enabledProviders()}>
-            {([key, info]) => (
-              <button
-                onClick={() => {
-                  setTab(key);
-                  setError("");
-                }}
-                style={{
-                  padding: "0.5rem 0.75rem",
-                  border: "none",
-                  background: tab() === key ? "#eee" : "transparent",
-                  "border-bottom":
-                    tab() === key
-                      ? "2px solid #333"
-                      : "2px solid transparent",
-                  cursor: "pointer",
-                  "font-size": "0.8rem",
-                  "white-space": "nowrap",
-                }}
-              >
-                {info.label}
-              </button>
-            )}
-          </For>
+      <Show when={providers().length === 0}>
+        <p>No auth providers configured. <A href="/protected/auth-manager">Configure one</A></p>
+      </Show>
+
+      <Show when={mfaRequired()}>
+        <div>
+          <h2>Two-Factor Authentication</h2>
+          <p>Enter the 6-digit code from your authenticator app.</p>
+          <form onSubmit={handleMfaVerify}>
+            <label>
+              Code
+              <br />
+              <input
+                type="text"
+                value={mfaCode()}
+                onInput={(e) => setMfaCode(e.currentTarget.value)}
+                maxlength="6"
+                autocomplete="one-time-code"
+              />
+            </label>
+            <br />
+            <button type="submit" disabled={loading()}>
+              {loading() ? "Verifying..." : "Verify"}
+            </button>
+          </form>
         </div>
       </Show>
 
-      {error() && (
-        <p style={{ color: "red", background: "#fee", padding: "10px" }}>
-          {error()}
-        </p>
-      )}
-
-      <Show
-        when={
-          providers()[tab()]?.type === "form" ||
-          !providers()[tab()]
-        }
-      >
-        <form
-          onSubmit={handleFormLogin}
-          style={{
-            display: "flex",
-            "flex-direction": "column",
-            gap: "10px",
-          }}
-        >
-          <Show when={FORM_DESCRIPTIONS[tab()]}>
-            <p style={{ "font-size": "0.85rem", color: "#666" }}>
-              {FORM_DESCRIPTIONS[tab()]}
-            </p>
-          </Show>
-          <label>
-            Username
-            <br />
-            <input
-              type="text"
-              value={username()}
-              onInput={(e) => setUsername(e.currentTarget.value)}
-              style={{ width: "100%", padding: "0.4rem" }}
-            />
-          </label>
-          <label>
-            Password
-            <br />
-            <input
-              type="password"
-              value={password()}
-              onInput={(e) => setPassword(e.currentTarget.value)}
-              style={{ width: "100%", padding: "0.4rem" }}
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={loading()}
-            style={{ padding: "0.5rem" }}
+      <Show when={!mfaRequired() && providers().length > 0}>
+        <label>
+          Authentication Method
+          <br />
+          <select
+            value={selectedId() ?? ""}
+            onChange={(e) => {
+              setSelectedId(Number(e.currentTarget.value));
+              setError("");
+            }}
           >
-            {loading()
-              ? "Signing in..."
-              : FORM_BUTTON_LABELS[tab()] || "Sign In"}
-          </button>
-        </form>
-      </Show>
+            <For each={providers()}>
+              {(p) => (
+                <option value={p.id}>
+                  {p.name} ({TYPE_LABELS[p.type] || p.type})
+                </option>
+              )}
+            </For>
+          </select>
+        </label>
 
-      <Show when={providers()[tab()]?.type === "redirect"}>
-        <div
-          style={{
-            display: "flex",
-            "flex-direction": "column",
-            gap: "10px",
-          }}
-        >
+        <Show when={selected()}>
           <p style={{ "font-size": "0.85rem", color: "#666" }}>
-            {REDIRECT_DESCRIPTIONS[tab()] ||
-              "You will be redirected for authentication."}
+            {selected()?.config?.description || ""}
           </p>
-          <button
-            onClick={() => handleRedirect(tab())}
-            style={{ padding: "0.5rem" }}
-          >
-            {REDIRECT_BUTTON_LABELS[tab()] || "Sign In"}
+        </Show>
+
+        <Show when={error()}>
+          <p style={{ color: "red" }}>{error()}</p>
+        </Show>
+
+        <Show when={selected() && FORM_TYPES.has(selected()!.type)}>
+          <form onSubmit={handleFormLogin}>
+            <label>
+              Username
+              <br />
+              <input
+                type="text"
+                value={username()}
+                onInput={(e) => setUsername(e.currentTarget.value)}
+                autocomplete="username"
+              />
+            </label>
+            <br />
+            <label>
+              Password
+              <br />
+              <input
+                type="password"
+                value={password()}
+                onInput={(e) => setPassword(e.currentTarget.value)}
+                autocomplete="current-password"
+              />
+            </label>
+            <br />
+            <button type="submit" disabled={loading()}>
+              {loading() ? "Signing in..." : "Sign In"}
+            </button>
+          </form>
+        </Show>
+
+        <Show when={selected() && REDIRECT_TYPES.has(selected()!.type)}>
+          <button onClick={handleRedirect}>
+            Sign In with {selected()?.name}
           </button>
-        </div>
+        </Show>
       </Show>
 
       <br />
-      <A href="/">Back to Home</A>
-    </main>
+      <A href="/public/register">Create Account</A>
+      <br />
+      <A href="/">Home</A>
+    </div>
   );
 }
