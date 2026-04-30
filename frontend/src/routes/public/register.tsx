@@ -1,8 +1,11 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, onMount, Show, For } from "solid-js";
 import { useNavigate, A } from "@solidjs/router";
-import { register } from "../../utils/api";
+import { register, getProviders } from "../../utils/api";
+import type { AuthProviderInfo } from "../../utils/api";
 
 export default function Register() {
+  const [providers, setProviders] = createSignal<AuthProviderInfo[]>([]);
+  const [selectedId, setSelectedId] = createSignal<number | null>(null);
   const [username, setUsername] = createSignal("");
   const [email, setEmail] = createSignal("");
   const [password, setPassword] = createSignal("");
@@ -11,6 +14,13 @@ export default function Register() {
   const [loading, setLoading] = createSignal(false);
   const [success, setSuccess] = createSignal(false);
   const navigate = useNavigate();
+
+  onMount(async () => {
+    const list = await getProviders();
+    const localProviders = list.filter((p) => p.type === "LOCAL");
+    setProviders(localProviders);
+    if (localProviders.length > 0) setSelectedId(localProviders[0].id);
+  });
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
@@ -27,7 +37,7 @@ export default function Register() {
     }
 
     setLoading(true);
-    const result = await register(username(), password(), email());
+    const result = await register(username(), password(), email(), selectedId());
     setLoading(false);
 
     if (result.success) {
@@ -48,6 +58,18 @@ export default function Register() {
       <Show when={!success()}>
         <Show when={error()}>
           <p style={{ color: "red" }}>{error()}</p>
+        </Show>
+
+        <Show when={providers().length > 1}>
+          <label>
+            Realm
+            <br />
+            <select value={selectedId() ?? ""} onChange={(e) => setSelectedId(Number(e.currentTarget.value))}>
+              <For each={providers()}>
+                {(p) => <option value={p.id}>{p.name}</option>}
+              </For>
+            </select>
+          </label>
         </Show>
 
         <form onSubmit={handleSubmit}>

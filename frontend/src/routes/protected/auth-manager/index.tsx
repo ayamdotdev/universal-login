@@ -28,7 +28,7 @@ interface ConfigField {
 
 const TYPE_FIELDS: Record<AuthType, ConfigField[]> = {
   LOCAL: [
-    { key: "description", label: "Description", type: "text", placeholder: "e.g. Primary Database" },
+    { key: "description", label: "Description", type: "text", placeholder: "e.g. Secondary Database" },
     { key: "hostname", label: "Hostname", type: "text", placeholder: "localhost" },
     { key: "port", label: "Port", type: "text", placeholder: "5432" },
     { key: "databaseType", label: "Database Type", type: "text", placeholder: "h2 / postgresql / mysql" },
@@ -36,8 +36,12 @@ const TYPE_FIELDS: Record<AuthType, ConfigField[]> = {
     { key: "dbUsername", label: "Database Username", type: "text", placeholder: "sa" },
     { key: "dbPassword", label: "Database Password", type: "password", placeholder: "" },
     { key: "userTable", label: "User Table", type: "text", placeholder: "users" },
-    { key: "usernameColumn", label: "Username Column", type: "text", placeholder: "username" },
-    { key: "passwordColumn", label: "Password Column", type: "text", placeholder: "password" },
+    { key: "usernameColumn", label: "Username Column", type: "text", placeholder: "USERNAME" },
+    { key: "credentialTable", label: "Credential Table", type: "text", placeholder: "user_credentials" },
+    { key: "passwordColumn", label: "Password Hash Column", type: "text", placeholder: "PASSWORD_HASH" },
+    { key: "mfaColumn", label: "MFA Secret Column", type: "text", placeholder: "MFA_SECRET_ENC" },
+    { key: "failedCountColumn", label: "Failed Count Column", type: "text", placeholder: "FAILED_LOGIN_COUNT" },
+    { key: "lockoutColumn", label: "Lockout Column", type: "text", placeholder: "LOCKOUT_UNTIL" },
   ],
   LDAP: [
     { key: "description", label: "Description", type: "text", placeholder: "e.g. Corporate LDAP" },

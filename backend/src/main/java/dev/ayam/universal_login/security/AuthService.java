@@ -186,7 +186,7 @@ public class AuthService {
 
     public record MfaSetupResult(String secret, String otpAuthUrl) {}
 
-    private record PendingMfa(UUID userId, Instant expiresAt) {}
+    public record PendingMfa(UUID userId, Instant expiresAt) {}
 
     public static class AuthException extends RuntimeException {
         public AuthException(String message) { super(message); }

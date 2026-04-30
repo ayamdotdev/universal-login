@@ -59,12 +59,14 @@ export async function getProviders(): Promise<AuthProviderInfo[]> {
   }
 }
 
-export async function register(username: string, password: string, email: string): Promise<ApiResponse> {
+export async function register(username: string, password: string, email: string, configId: number | null = null): Promise<ApiResponse> {
   try {
+    const body: Record<string, string> = { username, password, email: email || "" };
+    if (configId != null) body.config_id = String(configId);
     const res = await fetch(`${API_BASE}/api/public/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password, email }),
+      body: JSON.stringify(body),
     });
     const data = await res.json();
     if (res.ok) return { success: true, data };
@@ -173,4 +175,63 @@ export async function updateAuthConfig(id: number, config: Partial<AuthConfigRes
 export async function deleteAuthConfig(id: number): Promise<boolean> {
   const res = await fetchWithAuth(`/api/protected/auth-config/${id}`, { method: "DELETE" });
   return res.ok;
+}
+
+export async function getSetupStatus(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/api/public/setup/status`);
+    if (res.ok) {
+      const data = await res.json();
+      return data.needed === true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export async function setupDatabase(config: {
+  hostname: string;
+  port: string;
+  databaseType: string;
+  databaseName: string;
+  dbUsername: string;
+  dbPassword: string;
+  adminUsername: string;
+  adminPassword: string;
+  adminEmail: string;
+}): Promise<ApiResponse> {
+  try {
+    const res = await fetch(`${API_BASE}/api/public/setup/database`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(config),
+    });
+    const data = await res.json();
+    if (res.ok) return { success: true, data };
+    return { success: false, error: data.error || "Setup failed" };
+  } catch {
+    return { success: false, error: "Network error" };
+  }
+}
+
+export async function testConnection(config: {
+  hostname: string;
+  port: string;
+  databaseType: string;
+  databaseName: string;
+  dbUsername: string;
+  dbPassword: string;
+}): Promise<ApiResponse<{ connected: boolean; error?: string }>> {
+  try {
+    const res = await fetch(`${API_BASE}/api/public/setup/test-connection`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(config),
+    });
+    const data = await res.json();
+    return { success: true, data };
+  } catch {
+    return { success: false, error: "Network error" };
+  }
 }

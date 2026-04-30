@@ -1,6 +1,6 @@
 import { createSignal, onMount, Show, For } from "solid-js";
 import { useNavigate, A } from "@solidjs/router";
-import { getProviders, loginWithConfig, getRedirectUrl, verifyMfa } from "../../utils/api";
+import { getProviders, loginWithConfig, getRedirectUrl, verifyMfa, getSetupStatus } from "../../utils/api";
 import type { AuthProviderInfo } from "../../utils/api";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -29,6 +29,12 @@ export default function Login() {
   const navigate = useNavigate();
 
   onMount(async () => {
+    const needsSetup = await getSetupStatus();
+    if (needsSetup) {
+      navigate("/public/setup");
+      return;
+    }
+
     const list = await getProviders();
     setProviders(list);
     if (list.length > 0) setSelectedId(list[0].id);
@@ -127,7 +133,7 @@ export default function Login() {
 
       <Show when={!mfaRequired() && providers().length > 0}>
         <label>
-          Authentication Method
+          Realm
           <br />
           <select
             value={selectedId() ?? ""}
